@@ -1,7 +1,7 @@
 # CHANGELOG
 
 ## unreleased
-- CI: Verified on Grafana 13.3.
+- CI: Verified on Grafana 13.3 and 13.4.
 
 ## 5.1.4 (2026-10-20)
 - CI: Verified on Python 3.15.

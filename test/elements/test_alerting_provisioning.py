@@ -98,20 +98,17 @@ class AlertingProvisioningTestCase(unittest.TestCase):
 
     def test_update_alertrule_disable_provenance(self):
         """
-        Before Grafana 13.4, provenance cannot be changed from 'api' to ''.
-        Starting with Grafana 13.4, it can be removed on update.
-        https://github.com/grafana/grafana/pull/139926
+        Grafana 13.4.0 still rejects changing provenance from 'api' to ''.
+        Grafana nightly, including the change from grafana/grafana#139926,
+        removes provenance on update.
         """
-        if self.grafana.get_version() < Version("13.4"):
-            with self.assertRaises((GrafanaClientError, GrafanaServerError)) as excinfo:
-                self.grafana.alertingprovisioning.update_alertrule(
-                    alertrule_uid=self.alertrule_uid, alertrule=ALERTRULE, disable_provenance=True
-                )
-            self.assertIn(excinfo.exception.status_code, [409, 500])
-        else:
+        try:
             response = self.grafana.alertingprovisioning.update_alertrule(
                 alertrule_uid=self.alertrule_uid, alertrule=ALERTRULE, disable_provenance=True
             )
+        except (GrafanaClientError, GrafanaServerError) as exc:
+            self.assertIn(exc.status_code, [409, 500])
+        else:
             self.assertEqual(response["uid"], self.alertrule_uid)
             self.assertIn(response.get("provenance"), [None, ""])
             response = self.grafana.alertingprovisioning.get_alertrule(self.alertrule_uid)
