@@ -98,13 +98,24 @@ class AlertingProvisioningTestCase(unittest.TestCase):
 
     def test_update_alertrule_disable_provenance(self):
         """
-        cannot change provenance from 'api' to ''
+        Before Grafana 13.4, provenance cannot be changed from 'api' to ''.
+        Starting with Grafana 13.4, it can be removed on update.
+        https://github.com/grafana/grafana/pull/139926
         """
-        with self.assertRaises((GrafanaClientError, GrafanaServerError)) as excinfo:
-            self.grafana.alertingprovisioning.update_alertrule(
+        if self.grafana.get_version() < Version("13.4"):
+            with self.assertRaises((GrafanaClientError, GrafanaServerError)) as excinfo:
+                self.grafana.alertingprovisioning.update_alertrule(
+                    alertrule_uid=self.alertrule_uid, alertrule=ALERTRULE, disable_provenance=True
+                )
+            self.assertIn(excinfo.exception.status_code, [409, 500])
+        else:
+            response = self.grafana.alertingprovisioning.update_alertrule(
                 alertrule_uid=self.alertrule_uid, alertrule=ALERTRULE, disable_provenance=True
             )
-        self.assertIn(excinfo.exception.status_code, [409, 500])
+            self.assertEqual(response["uid"], self.alertrule_uid)
+            self.assertIn(response.get("provenance"), [None, ""])
+            response = self.grafana.alertingprovisioning.get_alertrule(self.alertrule_uid)
+            self.assertIn(response.get("provenance"), [None, ""])
 
     def test_delete_notification_policy_tree(self):
         response = self.grafana.alertingprovisioning.delete_notification_policy_tree()
